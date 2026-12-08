@@ -8,6 +8,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"crewtopia/internal/authctx"
 	"crewtopia/internal/shift"
@@ -113,9 +115,15 @@ func (h *Handler) Seed(w http.ResponseWriter, r *http.Request) {
 		webutil.ServerError(w, r, err, "run seed")
 		return
 	}
-	redirectTo := r.Referer()
-	if redirectTo == "" {
-		redirectTo = "/staff"
+	http.Redirect(w, r, backTo(r.Referer()), http.StatusSeeOther) // #nosec G710 -- backTo keeps only a local path.
+}
+
+// backTo returns the referring page's path, or /staff. It never returns another
+// site: browsers read "//host" and "/\host" as a different host.
+func backTo(referer string) string {
+	u, err := url.Parse(referer)
+	if err != nil || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") || strings.Contains(u.Path, "\\") {
+		return "/staff"
 	}
-	http.Redirect(w, r, redirectTo, http.StatusSeeOther)
+	return u.Path
 }

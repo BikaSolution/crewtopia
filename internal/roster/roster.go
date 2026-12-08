@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -630,14 +631,7 @@ func (s *Store) StaffOptionsForAssignment(ctx context.Context, assignmentID int6
 	for _, st := range allStaff {
 		eligible := st.AvailableDays.Has(weekday.Mask(wd))
 		if eligible {
-			capable := false
-			for _, id := range st.CapableShiftIDs {
-				if id == shiftID {
-					capable = true
-					break
-				}
-			}
-			eligible = capable
+			eligible = slices.Contains(st.CapableShiftIDs, shiftID)
 		}
 		out = append(out, EligibleStaff{ID: st.ID, Name: st.Name, Eligible: eligible})
 	}

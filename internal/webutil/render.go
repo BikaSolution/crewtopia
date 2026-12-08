@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"crewtopia/internal/authctx"
@@ -36,15 +37,8 @@ var funcMap = template.FuncMap{
 	} {
 		return weekday.Ordered
 	},
-	"desirePct": func(v float64) string { return fmt.Sprintf("%.2f%%", v) },
-	"contains": func(haystack []int64, needle int64) bool {
-		for _, v := range haystack {
-			if v == needle {
-				return true
-			}
-		}
-		return false
-	},
+	"desirePct":   func(v float64) string { return fmt.Sprintf("%.2f%%", v) },
+	"contains":    slices.Contains[[]int64],
 	"currentYear": func() int { return time.Now().Year() },
 }
 
@@ -53,7 +47,7 @@ var funcMap = template.FuncMap{
 // client directly — it can embed things a visitor has no business seeing:
 // DB error text, file paths, upstream service URLs/response bodies.
 func ServerError(w http.ResponseWriter, r *http.Request, err error, context string) {
-	log.Printf("500 %s %s: %s: %v", r.Method, r.URL.Path, context, err)
+	log.Printf("500 %s %q: %s: %q", r.Method, r.URL.Path, context, err) // #nosec G706 -- %q escapes newlines.
 	http.Error(w, "Something went wrong. Please try again.", http.StatusInternalServerError)
 }
 
@@ -61,7 +55,7 @@ func ServerError(w http.ResponseWriter, r *http.Request, err error, context stri
 // reasoning, its error bodies can include internal URLs like
 // "http://kratos:4433/...".
 func UpstreamError(w http.ResponseWriter, r *http.Request, err error, context string) {
-	log.Printf("502 %s %s: %s: %v", r.Method, r.URL.Path, context, err)
+	log.Printf("502 %s %q: %s: %q", r.Method, r.URL.Path, context, err) // #nosec G706 -- %q escapes newlines.
 	http.Error(w, "The identity service isn't responding. Please try again.", http.StatusBadGateway)
 }
 
