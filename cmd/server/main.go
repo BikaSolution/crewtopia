@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"crewtopia/internal/admininvite"
 	"crewtopia/internal/authui"
@@ -60,7 +61,7 @@ func main() {
 	// longer proxied here — Oathkeeper's "kratos-public-api" rule handles
 	// that hop directly now (see deploy/oathkeeper/access-rules.yml). ---
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("ok"))
+		_, _ = w.Write([]byte("ok"))
 	})
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("web/static"))))
 	// Some browsers/crawlers request this at the root regardless of the
@@ -115,7 +116,17 @@ func main() {
 	log.Printf("crewtopia listening on %s", addr)
 	// securityHeaders wraps everything, public routes included — the login
 	// page is the most obvious clickjacking target in the whole app.
-	if err := http.ListenAndServe(addr, securityHeaders(mux)); err != nil {
+	// Timeouts stop slow or idle clients from holding connections open forever.
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           securityHeaders(mux),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    1 << 20,
+	}
+	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
 }

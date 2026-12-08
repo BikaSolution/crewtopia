@@ -30,3 +30,15 @@ updates:
     commit-message:
       prefix: "deps(compose)"
 
+
+  # Actions in .github/workflows, pinned by commit SHA.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(actions)"
+    groups:
+      actions:
+        patterns: ["*"]
