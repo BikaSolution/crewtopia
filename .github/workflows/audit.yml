@@ -1,0 +1,61 @@
+# Monthly security audit, even when nothing changed: new CVEs appear in old code.
+# Uses the latest scanners on purpose. A failure opens an issue.
+name: audit
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Monthly security audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the code
+      issues: write # open an issue when the audit fails
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Known vulnerabilities (latest govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+      - name: Insecure code patterns (latest gosec)
+        if: ${{ !cancelled() }}
+        run: go run github.com/securego/gosec/v2/cmd/gosec@latest -quiet ./...
+
+      - name: Known vulnerabilities in the image (latest osv-scanner)
+        if: ${{ !cancelled() }}
+        run: |
+          docker build -t /home/nick/nw/code/github_bika/crewtopiaudit .
+          docker save /home/nick/nw/code/github_bika/crewtopiaudit -o "$RUNNER_TEMP/image.tar"
+          go run github.com/google/osv-scanner/v2/cmd/osv-scanner@latest scan image --archive "$RUNNER_TEMP/image.tar"
+
+      - name: Secrets in git history (latest gitleaks)
+        if: ${{ !cancelled() }}
+        run: go run github.com/zricethezav/gitleaks/v8@latest git --redact --no-banner .
+
+      - name: Open an issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Monthly security audit failed" \
+            --body "The scheduled audit found a problem. Read the run, fix or triage every finding, then close this issue: $RUN_URL"

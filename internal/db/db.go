@@ -4,6 +4,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"embed"
 	"fmt"
@@ -32,7 +33,7 @@ func Open(path string) (*sql.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read schema: %w", err)
 	}
-	if _, err := sqlDB.Exec(string(schema)); err != nil {
+	if _, err := sqlDB.ExecContext(context.Background(), string(schema)); err != nil {
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
 

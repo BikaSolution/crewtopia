@@ -25,6 +25,7 @@ func CSRFToken(w http.ResponseWriter, r *http.Request) string {
 		return c.Value
 	}
 	token := randomToken()
+	// #nosec G124 -- not Secure on purpose: local plain-http debugging needs it (see above).
 	http.SetCookie(w, &http.Cookie{
 		Name:     csrfCookieName,
 		Value:    token,

@@ -32,7 +32,7 @@ func TestAssignDay_NoOverlapEver(t *testing.T) {
 		2: {1: true, 2: true, 3: true},
 	}
 
-	for seed := uint64(0); seed < 500; seed++ {
+	for seed := range uint64(500) {
 		results, err := assignDay(weekday.Monday, dayShifts, allStaff, capable, seededRand(seed))
 		if err != nil {
 			t.Fatalf("seed %d: %v", seed, err)
@@ -48,7 +48,7 @@ func TestAssignDay_NoOverlapEver(t *testing.T) {
 		}
 
 		for staffID, shifts := range byStaff {
-			for i := 0; i < len(shifts); i++ {
+			for i := range shifts {
 				for j := i + 1; j < len(shifts); j++ {
 					aStart, _ := clockMinutes(shifts[i].StartTime)
 					aEnd, _ := clockMinutes(shifts[i].EndTime)
@@ -95,7 +95,7 @@ func TestAssignDay_HigherDesireWinsMoreOften(t *testing.T) {
 
 	const trials = 2000
 	winsHigh := 0
-	for seed := uint64(0); seed < trials; seed++ {
+	for seed := range uint64(trials) {
 		results, err := assignDay(weekday.Friday, []shift.Shift{sh}, allStaff, capable, seededRand(seed))
 		if err != nil {
 			t.Fatal(err)
@@ -128,7 +128,7 @@ func TestAssignDay_AdjacencyPenaltyReducesRepeatSelection(t *testing.T) {
 
 	const trials = 3000
 	sameStaffBothShifts := 0
-	for seed := uint64(0); seed < trials; seed++ {
+	for seed := range uint64(trials) {
 		results, err := assignDay(weekday.Monday, dayShifts, allStaff, capable, seededRand(seed))
 		if err != nil {
 			t.Fatal(err)

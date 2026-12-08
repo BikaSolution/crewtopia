@@ -3,6 +3,7 @@ package roster
 import (
 	"encoding/csv"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -147,7 +148,7 @@ func (h *Handlers) Generate(w http.ResponseWriter, r *http.Request) {
 		webutil.ServerError(w, r, err, "generate roster")
 		return
 	}
-	http.Redirect(w, r, "/roster/edit?week="+week, http.StatusSeeOther)
+	http.Redirect(w, r, "/roster/edit?week="+week, http.StatusSeeOther) // #nosec G710 -- week is re-formatted from a parsed date.
 }
 
 func (h *Handlers) Reassign(w http.ResponseWriter, r *http.Request) {
@@ -226,7 +227,7 @@ func (h *Handlers) ExportCSV(w http.ResponseWriter, r *http.Request) {
 	for _, col := range table.Columns {
 		header = append(header, fmt.Sprintf("%s %s", col.Short, col.Date))
 	}
-	cw.Write(header)
+	_ = cw.Write(header)
 
 	for _, row := range table.Rows {
 		record := []string{csvSafe(row.ShiftName), row.StartTime, row.EndTime}
@@ -240,9 +241,13 @@ func (h *Handlers) ExportCSV(w http.ResponseWriter, r *http.Request) {
 				record = append(record, csvSafe(cell.Name))
 			}
 		}
-		cw.Write(record)
+		_ = cw.Write(record)
 	}
 	cw.Flush()
+	// Headers are already sent, so a write error can only be logged.
+	if err := cw.Error(); err != nil {
+		log.Printf("csv export %q: %q", r.URL.Path, err) // #nosec G706 -- %q escapes newlines.
+	}
 }
 
 // csvSafe prefixes values that start with a formula-triggering character
