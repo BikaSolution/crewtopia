@@ -1,0 +1,51 @@
+version: '2'
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - errcheck
+    - errname
+    - errorlint
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - intrange
+    - misspell
+    - modernize
+    - noctx
+    - nolintlint
+    - staticcheck
+    - unconvert
+    - unused
+    - usestdlibvars
+    - unparam
+    - usetesting
+  settings:
+    errcheck:
+      # A failed Close or Rollback after the work is done has nothing left to undo.
+      exclude-functions:
+        - (*database/sql.DB).Close
+        - (*database/sql.Rows).Close
+        - (*database/sql.Tx).Rollback
+        - (io.Closer).Close
+        - (io.ReadCloser).Close
+    gocritic:
+      disabled-checks:
+        - ifElseChain
+        - singleCaseSwitch
+        # Startup failures exit the process; the OS reclaims what a skipped defer would close.
+        - exitAfterDefer
+  exclusions:
+    generated: lax
+    rules:
+      # Tests build throwaway files and fake servers on purpose.
+      - path: _test\.go
+        linters: [gosec, noctx, bodyclose]
+
+formatters:
+  enable:
+    - gofmt
