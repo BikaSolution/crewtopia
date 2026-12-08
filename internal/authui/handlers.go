@@ -6,7 +6,6 @@
 package authui
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"crewtopia/internal/kratos"
@@ -47,39 +46,18 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 	h.renderFlow(w, r, "login", "Sign in")
 }
 
-// Logout asks Kratos for a one-time logout URL and sends the browser there;
-// visiting it (through the proxy) clears the session cookie and redirects
-// to the configured post-logout page.
+// Logout sends the browser to Kratos's one-time logout URL, which clears the session cookie.
 func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, h.kratos.PublicURL+"/self-service/logout/browser", nil)
-	if err != nil {
-		webutil.ServerError(w, r, err, "build logout request")
-		return
-	}
-	req.Header.Set("Cookie", r.Header.Get("Cookie"))
-	req.Header.Set("Accept", "application/json")
-
-	resp, err := http.DefaultClient.Do(req)
+	logoutURL, err := h.kratos.LogoutURL(r.Context(), r.Header.Get("Cookie"))
 	if err != nil {
 		webutil.UpstreamError(w, r, err, "fetch logout url")
 		return
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		// No active session to log out of.
+	if logoutURL == "" {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
-
-	var body struct {
-		LogoutURL string `json:"logout_url"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		webutil.UpstreamError(w, r, err, "decode logout response")
-		return
-	}
-	http.Redirect(w, r, body.LogoutURL, http.StatusSeeOther)
+	http.Redirect(w, r, logoutURL, http.StatusSeeOther)
 }
 
 // Recovery renders the account-recovery form. Reached only via the one-time

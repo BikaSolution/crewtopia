@@ -12,10 +12,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -92,6 +94,40 @@ func (c *Client) WhoAmI(ctx context.Context, cookieHeader string) (*WhoAmISessio
 		return nil, fmt.Errorf("decode whoami response: %w", err)
 	}
 	return &sess, nil
+}
+
+// LogoutURL returns the local path that ends the session, or "" when there is no session.
+func (c *Client) LogoutURL(ctx context.Context, cookieHeader string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.PublicURL+"/self-service/logout/browser", nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Cookie", cookieHeader)
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("logout: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", nil
+	}
+
+	var body struct {
+		LogoutURL string `json:"logout_url"`
+	}
+	if err := decodeJSON(resp.Body, &body); err != nil {
+		return "", fmt.Errorf("decode logout response: %w", err)
+	}
+
+	// Keep only the path and query, so the redirect never leaves our origin.
+	u, err := url.Parse(body.LogoutURL)
+	if err != nil || !strings.HasPrefix(u.Path, PublicProxyPrefix+"/self-service/logout") {
+		return "", errors.New("logout: unexpected logout URL")
+	}
+	return u.RequestURI(), nil
 }
 
 // FlowNode is one form field (or hidden value, or submit button) in a

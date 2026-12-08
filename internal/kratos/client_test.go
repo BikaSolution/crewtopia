@@ -58,3 +58,40 @@ func TestAdminJSON(t *testing.T) {
 		})
 	}
 }
+
+func TestLogoutURL(t *testing.T) {
+	tests := []struct {
+		name    string
+		status  int
+		body    string
+		want    string
+		wantErr bool
+	}{
+		{
+			name:   "absolute URL on our origin becomes a local path",
+			status: http.StatusOK,
+			body:   `{"logout_url":"https://roster.example/.ory/kratos/public/self-service/logout?token=t1"}`,
+			want:   "/.ory/kratos/public/self-service/logout?token=t1",
+		},
+		{name: "no session", status: http.StatusUnauthorized, body: `{}`, want: ""},
+		{name: "URL outside the logout path", status: http.StatusOK, body: `{"logout_url":"https://evil.example/phish"}`, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer srv.Close()
+
+			got, err := NewClient(srv.URL, srv.URL).LogoutURL(context.Background(), "")
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("err = %v, want error %v", err, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Errorf("LogoutURL = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
