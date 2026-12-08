@@ -20,11 +20,13 @@ The UI is server-rendered HTML with htmx. Templates live in `web/templates/` (pa
 - Use `POST` for every change; the routes use `POST /<thing>/{id}/delete`, not `DELETE`.
 - Event handlers live in `web/static/app.js`. No `onclick=` or other inline handlers, no `hx-on`,
   no inline `<script>`. `script-src 'self'` blocks them.
+- The `htmx-config` meta tag in `layout.html` turns off eval, script tags in swaps, indicator
+  styles and history. Keep it; an `hx-on`, `js:` value or event filter will not run.
 
 ## Style
 
-- CSS lives in `web/static/styles.css`. A few templates still use `style=` attributes, which the
-  CSP allows for now. Do not add new ones: use a class.
+- CSS lives in `web/static/styles.css`. No `style=` attributes or `<style>` tags: `style-src 'self'`
+  blocks them. Use a class.
 - No external scripts, fonts, images or CSS. Everything is served from `/static/`.
 - Plain HTML, CSS and a little JS. No npm, no framework, no build step.
 - The roster has a print layout (`partials/print_table.html`). Check it after a roster change.

@@ -625,3 +625,35 @@ select:focus {
   color: var(--text-muted);
   font-size: 0.78rem;
 }
+
+.field-inline {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.inline-form {
+  display: inline;
+}
+
+.auth-box {
+  max-width: 26rem;
+  margin: 3rem auto 0;
+}
+
+.page-header-center {
+  justify-content: center;
+  text-align: center;
+}
+
+.text-danger {
+  color: var(--danger);
+}
+
+.secret-link {
+  word-break: break-all;
+  font-family: monospace;
+  background: var(--surface-alt);
+  padding: 0.75rem;
+  border-radius: 8px;
+}

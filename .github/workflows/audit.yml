@@ -42,8 +42,8 @@ jobs:
       - name: Known vulnerabilities in the image (latest osv-scanner)
         if: ${{ !cancelled() }}
         run: |
-          docker build -t /home/nick/nw/code/github_bika/crewtopiaudit .
-          docker save /home/nick/nw/code/github_bika/crewtopiaudit -o "$RUNNER_TEMP/image.tar"
+          docker build -t crewtopia:audit .
+          docker save crewtopia:audit -o "$RUNNER_TEMP/image.tar"
           go run github.com/google/osv-scanner/v2/cmd/osv-scanner@latest scan image --archive "$RUNNER_TEMP/image.tar"
 
       - name: Secrets in git history (latest gitleaks)
