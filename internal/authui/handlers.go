@@ -57,7 +57,7 @@ func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, logoutURL, http.StatusSeeOther)
+	http.Redirect(w, r, logoutURL, http.StatusSeeOther) // #nosec G710 -- LogoutURL returns only a local path under the Kratos logout prefix.
 }
 
 // Recovery renders the account-recovery form. Reached only via the one-time
