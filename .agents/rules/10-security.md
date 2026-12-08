@@ -1,7 +1,7 @@
-# Security (CRITICAL)
+# Security and Privacy (CRITICAL)
 
-Security comes first. This rule overrides every other rule. When a feature and a security rule
-conflict, the security rule wins, and you tell the human.
+Security and privacy are the biggest concern in this project. This rule overrides every other
+rule. When a feature and a security or privacy rule conflict, the rule wins, and you tell the human.
 
 ## Public repo
 
@@ -19,6 +19,23 @@ You have NO PERMISSION to access, read, modify, or reference:
 - The live database file or its backups. It holds real staff names and phone numbers.
 
 Never suggest reading these files for any purpose.
+
+## Privacy
+
+The app holds personal data: staff names, nicknames and phone numbers, their availability, and
+login emails in Kratos.
+
+- **Collect the least.** A new field of personal data needs a reason in the PR and the human's OK.
+- **Show the least.** The public roster shows names and shifts only. Contact details appear only
+  on signed-in pages. No error or log shows personal data.
+- **Keep it out of caches.** Pages answer `Cache-Control: no-store`. htmx history is off
+  (`htmx-config` in `layout.html`), so no page lands in the browser's localStorage.
+- **Send it nowhere else.** No analytics, telemetry, trackers, external fonts or scripts, or other
+  third-party calls, from the server or the browser. `Referrer-Policy: same-origin` keeps paths
+  from leaking to other sites.
+- **Delete means delete.** Removing a staff member removes their rows. Never add a soft delete
+  that keeps contact details.
+- **No personal data in the repo.** Tests, sample data and screenshots use made-up people and `555` numbers.
 
 ## Identity and the network
 
@@ -48,11 +65,13 @@ numbers or other staff details to it.
   field or htmx value. Never exempt a route.
 - **Redirects** go only to local paths. A value from `Referer` or the request becomes a redirect
   only after a check like `seed.backTo` (a single leading `/`, no `//`, no `\`).
-- **Bounded input.** A new handler that reads a body or uploads caps it with `http.MaxBytesReader`.
-  Every loop over input has a bound.
+- **Bounded input.** `limitBody` in `cmd/server/middleware.go` caps every request body at
+  64 KiB. Keep it on the whole mux. Every loop over input has a bound.
 - **Server limits.** Keep the `http.Server` timeouts and `MaxHeaderBytes` in `cmd/server/main.go`.
-- **Headers.** Every response carries the headers from `securityHeaders` in `cmd/server/middleware.go`.
-  `script-src 'self'` stays strict. Do not loosen the CSP further.
+- **Headers.** Every response carries the headers from `securityHeaders` in `cmd/server/middleware.go`:
+  a CSP with `'self'` only and no `unsafe-inline` or `unsafe-eval` (scripts and styles), `nosniff`,
+  `X-Frame-Options: DENY`, a referrer and a permissions policy, HSTS, and `no-store` on pages.
+  Do not loosen them.
 
 ## Untrusted text
 
@@ -67,7 +86,9 @@ numbers or other staff details to it.
 
 - The admin API (`:4434`) is called only from `internal/kratos`, only for invites, and only by a super admin.
 - A recovery link is shown once to the super admin who made it. Never log it or store it.
-- Outbound HTTP clients have a timeout. Read a response body with a cap.
+- Outbound HTTP clients have a timeout. Read a response body with a cap (`decodeJSON`).
+- Never put a Kratos response body in an error: an admin error can echo the email, and errors get logged.
+- Escape every value that goes into a Kratos URL (`url.Values`).
 
 ## Logging
 

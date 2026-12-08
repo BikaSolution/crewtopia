@@ -11,7 +11,7 @@
   <a class="btn btn-secondary btn-sm" href="/roster?week={{.NextWeek}}">Next week &rarr;</a>
   <a class="btn btn-primary btn-sm" href="/roster/edit?week={{.WeekStart}}">Edit this roster</a>
   <button type="button" class="btn btn-secondary btn-sm" data-action="print">Print</button>
-  <form method="get" action="/roster/export.csv" class="field" style="display:flex; align-items:flex-end; gap:0.5rem;">
+  <form method="get" action="/roster/export.csv" class="field field-inline">
     <div>
       <label for="month">Export month as CSV</label>
       <input type="month" id="month" name="month" value="{{.CurrentMonth}}">

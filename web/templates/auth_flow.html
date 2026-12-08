@@ -1,6 +1,6 @@
 {{define "content"}}
-<div style="max-width: 26rem; margin: 3rem auto 0;">
-  <div class="page-header" style="justify-content:center; text-align:center;">
+<div class="auth-box">
+  <div class="page-header page-header-center">
     <div>
       <h1>{{.Title}}</h1>
     </div>
@@ -9,7 +9,7 @@
   <div class="card">
     <div class="card-body">
       {{range .Flow.UI.Messages}}
-        <p class="subtitle" style="color:var(--danger)">{{.Text}}</p>
+        <p class="subtitle text-danger">{{.Text}}</p>
       {{end}}
 
       <form class="stack" action="{{.Flow.UI.Action}}" method="{{.Flow.UI.Method}}">
@@ -31,7 +31,7 @@
             </div>
           {{end}}
           {{range .Messages}}
-            <p class="subtitle" style="color:var(--danger)">{{.Text}}</p>
+            <p class="subtitle text-danger">{{.Text}}</p>
           {{end}}
         {{end}}
       </form>

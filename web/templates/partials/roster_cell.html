@@ -7,7 +7,7 @@
   {{else}}
     <span class="assignee">{{.StaffName}}</span>
   {{end}}
-  {{if .Error}}<div class="subtitle" style="color:var(--danger)">{{.Error}}</div>{{end}}
+  {{if .Error}}<div class="subtitle text-danger">{{.Error}}</div>{{end}}
   <select
       hx-post="/roster/assignment/{{.ID}}/reassign"
       hx-target="#slot-{{.ID}}"

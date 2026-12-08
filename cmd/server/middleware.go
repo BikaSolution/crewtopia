@@ -2,25 +2,31 @@ package main
 
 import (
 	"net/http"
+	"strings"
 
 	"crewtopia/internal/authctx"
 )
 
-// securityHeaders sets the baseline hardening headers Go doesn't send by
-// default. CSP is deliberately strict on script-src (no 'unsafe-inline') —
-// every inline onclick/onsubmit handler was moved to web/static/app.js
-// specifically so this could be tight; style-src stays relaxed since a
-// handful of templates use inline style="" for one-off layout tweaks, and
-// CSS injection is a much smaller blast radius than script injection.
+// maxBodyBytes caps every request body. The largest form is a few KiB.
+const maxBodyBytes = 64 << 10
+
+func limitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		next.ServeHTTP(w, r)
+	})
+}
+
 func securityHeaders(next http.Handler) http.Handler {
 	const csp = "default-src 'self'; " +
 		"script-src 'self'; " +
-		"style-src 'self' 'unsafe-inline'; " +
+		"style-src 'self'; " +
 		"img-src 'self' data:; " +
 		"font-src 'self'; " +
 		"connect-src 'self'; " +
 		"form-action 'self'; " +
 		"base-uri 'self'; " +
+		"object-src 'none'; " +
 		"frame-ancestors 'none'"
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -28,20 +34,19 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", csp)
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("Referrer-Policy", "same-origin")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		h.Set("Strict-Transport-Security", "max-age=31536000")
+		// Pages hold staff names and numbers: keep them out of shared and browser caches.
+		if !strings.HasPrefix(r.URL.Path, "/static/") {
+			h.Set("Cache-Control", "no-store")
+		}
 		next.ServeHTTP(w, r)
 	})
 }
 
-// requireTrustedHeaders is the Phase 7 replacement for Phase 6's direct
-// Kratos whoami call: Oathkeeper has already authenticated the session and
-// injected X-User-* headers by the time a request reaches here, so the app
-// just reads them.
-//
-// Trusting headers this way is only sound if the app is unreachable except
-// through Oathkeeper — true since Phase 9's containerization: the app has no
-// published port and isn't reachable from the host or the internet, only
-// from other containers on the compose network (Oathkeeper, specifically).
+// requireTrustedHeaders reads the user Oathkeeper set. It is safe only while nothing but Oathkeeper reaches the app.
 func requireTrustedHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get("X-User-Id")

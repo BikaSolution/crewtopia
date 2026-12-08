@@ -13,7 +13,10 @@ Crewtopia is free and open source (MIT, see `LICENSE`), made by BikaSolutions.
 **Out of scope**: payroll, time clocks, shift swapping between staff, several teams, a JavaScript
 build step or framework. Say no to these unless the human asks for them.
 
-## Security First (CRITICAL)
+## Security and Privacy First (CRITICAL)
+
+**Security and privacy are the biggest concern in this project.** They come before features,
+speed and convenience. When in doubt, choose the option that keeps data safer and smaller.
 
 The app is on the internet. It holds staff names and phone numbers, and its logins can invite
 new users. The app trusts identity headers set by Oathkeeper, so the network layout is part of
@@ -25,11 +28,14 @@ the security model.
   month: the scanners in the Quick Reference and the `security-auditor` agent.
 - **Fix or escalate.** A security finding is never "later". Fix it in the same change, or stop and
   tell the human.
+- **Protect personal data.** Staff names, phone numbers and login emails belong to real people.
+  Collect only what a feature needs, show contact details only to signed-in users, and send
+  nothing off the host. No analytics, telemetry, trackers or third-party requests.
 - The full rules are in `10-security.md`. They override every other rule.
 
 ## Non-negotiables
 
-1. **Security first.** See above and `10-security.md`.
+1. **Security and privacy first.** See above and `10-security.md`.
 2. **Keep the layout.** One package per feature under `internal/`, mirrored from the existing code (`00-repo.md`).
 3. **Minimal dependencies.** `modernc.org/sqlite` is the only direct module. Everything else is stdlib.
 4. **Never trust identity from anywhere but Oathkeeper's headers**, and never make the app reachable without Oathkeeper.
@@ -63,7 +69,7 @@ issue when one fails.
 ```tree
 cmd/server/
   main.go                    # Wiring: env config, DB, stores, handlers, routes, http.Server
-  middleware.go              # Security headers; X-User-* headers from Oathkeeper into authctx
+  middleware.go              # Security headers, body cap; X-User-* headers from Oathkeeper into authctx
   healthcheck.go             # `server -healthcheck`, for the image's health check
 internal/
   staff/, shift/             # <feature>.go (Store: SQL) + handlers.go (HTTP)
@@ -105,7 +111,7 @@ secrets; agents never read or write them.
 | Rule | When to apply |
 | --- | --- |
 | `00-repo.md` | Any change: layout, packages, dependencies, schema |
-| `10-security.md` | **Always**: secrets, trusted headers, untrusted input, deploy, CI |
+| `10-security.md` | **Always**: secrets, personal data, trusted headers, untrusted input, deploy, CI |
 | `20-frontend.md` | Editing `web/` or `internal/webutil/` |
 | `30-errors.md` | Defining or returning errors |
 | `50-testing.md` | Writing or updating tests |

@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -35,6 +36,8 @@ type Client struct {
 
 	httpClient *http.Client
 }
+
+const maxResponseBytes = 1 << 20
 
 func NewClient(publicURL, adminURL string) *Client {
 	return &Client{
@@ -85,7 +88,7 @@ func (c *Client) WhoAmI(ctx context.Context, cookieHeader string) (*WhoAmISessio
 	}
 
 	var sess WhoAmISession
-	if err := json.NewDecoder(resp.Body).Decode(&sess); err != nil {
+	if err := decodeJSON(resp.Body, &sess); err != nil {
 		return nil, fmt.Errorf("decode whoami response: %w", err)
 	}
 	return &sess, nil
@@ -141,8 +144,8 @@ type Flow struct {
 // "settings") by ID, forwarding the browser's cookies so Kratos can match
 // the flow to its CSRF cookie.
 func (c *Client) GetFlow(ctx context.Context, kind, flowID, cookieHeader string) (*Flow, error) {
-	url := fmt.Sprintf("%s/self-service/%s/flows?id=%s", c.PublicURL, kind, flowID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	flowURL := c.PublicURL + "/self-service/" + kind + "/flows?" + url.Values{"id": {flowID}}.Encode()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, flowURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -156,15 +159,18 @@ func (c *Client) GetFlow(ctx context.Context, kind, flowID, cookieHeader string)
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("get %s flow: status %d: %s", kind, resp.StatusCode, body)
+		return nil, fmt.Errorf("get %s flow: status %d", kind, resp.StatusCode)
 	}
 
 	var flow Flow
-	if err := json.NewDecoder(resp.Body).Decode(&flow); err != nil {
+	if err := decodeJSON(resp.Body, &flow); err != nil {
 		return nil, fmt.Errorf("decode %s flow: %w", kind, err)
 	}
 	return &flow, nil
+}
+
+func decodeJSON(r io.Reader, v any) error {
+	return json.NewDecoder(io.LimitReader(r, maxResponseBytes)).Decode(v)
 }
 
 func (c *Client) adminJSON(ctx context.Context, method, path string, reqBody, respBody any) error {
@@ -191,11 +197,11 @@ func (c *Client) adminJSON(ctx context.Context, method, path string, reqBody, re
 	defer resp.Body.Close()
 
 	if resp.StatusCode/100 != 2 {
-		respBytes, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("admin %s %s: status %d: %s", method, path, resp.StatusCode, respBytes)
+		// No body: an admin error can echo the email, and errors get logged.
+		return fmt.Errorf("admin %s %s: status %d", method, path, resp.StatusCode)
 	}
 	if respBody != nil {
-		if err := json.NewDecoder(resp.Body).Decode(respBody); err != nil {
+		if err := decodeJSON(resp.Body, respBody); err != nil {
 			return fmt.Errorf("decode admin %s %s response: %w", method, path, err)
 		}
 	}

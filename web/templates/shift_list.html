@@ -49,7 +49,7 @@
           </td>
           <td class="row-actions">
             <a class="btn btn-secondary btn-sm" href="/shifts/{{.ID}}/edit">Edit</a>
-            <form method="post" action="/shifts/{{.ID}}/delete" data-confirm="Remove {{.Name}}?" style="display:inline">
+            <form method="post" action="/shifts/{{.ID}}/delete" data-confirm="Remove {{.Name}}?" class="inline-form">
               <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
               <button class="btn btn-danger btn-sm" type="submit">Delete</button>
             </form>
