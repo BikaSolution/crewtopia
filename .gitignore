@@ -64,8 +64,9 @@ tmp/
 *~
 .DS_Store
 Thumbs.db
-.claude/
-.agents/
+# Agent files are tracked; only local settings and worktrees stay out.
+.claude/settings*
+.claude/worktrees/
 CLAUDE.local.md
 
 # ---------------------------------------------------------------------------
